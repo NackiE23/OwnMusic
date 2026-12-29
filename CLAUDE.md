@@ -18,12 +18,13 @@
 
 ## Стек і структура
 
-Kotlin, Jetpack Compose (Material 3), MVVM з Flow/StateFlow, DataStore, Koin, Navigation Compose, version catalog. Версії збігаються з OwnExpenses, де це можливо. Залежності додаються на етапі, де вони потрібні: Media3 (1), Room (2: приховані папки, або 3: плейлисти), Glance (4).
+Kotlin, Jetpack Compose (Material 3), MVVM з Flow/StateFlow, DataStore, Koin, Navigation Compose, Media3, version catalog. Версії збігаються з OwnExpenses, де це можливо. Залежності додаються на етапі, де вони потрібні: Room (2: приховані папки, або 3: плейлисти), Glance (4).
 
 Один модуль `app`, пакети `com.nackie.ownmusic`:
 
 - `domain`: моделі й інтерфейси репозиторіїв, без Android API.
-- `data`: реалізації (DataStore, далі MediaStore і Room).
+- `data`: реалізації (DataStore, MediaStore, `CoverLoader` для обкладинок; далі Room).
+- `playback`: `PlaybackService` (ExoPlayer і MediaSession, живе довше за екрани) і `SessionPlayerController`, через який із ним говорить UI. З'єднання тримається лише між `onStart` і `onStop` активності.
 - `di`: модуль Koin.
 - `ui`: `App` (тема, навігація), `theme`, `navigation`, `components`, по пакету на екран.
 

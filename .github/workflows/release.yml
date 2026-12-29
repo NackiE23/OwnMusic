@@ -30,8 +30,8 @@ jobs:
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       # Certificate of the release key (public, not a secret): a different key is refused, because
-      # Android would not install such an APK over the existing app. Fill in once, see docs/RELEASE.md.
-      EXPECTED_CERT_SHA256: ""
+      # Android would not install such an APK over the existing app.
+      EXPECTED_CERT_SHA256: cfec7effed7754aa65f44f32842d8f85dcc6cc7a69f294ebd1606fbbae05bb0a
     steps:
       - uses: actions/checkout@v5
         with:

@@ -18,7 +18,7 @@
    & "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -list -v -keystore "$HOME\keys\ownmusic-release.jks" -alias ownmusic
    ```
 
-   Впишіть його в `EXPECTED_CERT_SHA256` у `.github/workflows/release.yml`: малими літерами й без двокрапок. Відбиток не секретний. Поки поле порожнє, реліз зупиняється з помилкою, у якій є потрібне значення.
+   Він уже вписаний в `EXPECTED_CERT_SHA256` у `.github/workflows/release.yml` (малими літерами, без двокрапок; відбиток не секретний) і має збігатися.
 
 3. GitHub → Settings → Secrets and variables → Actions → New repository secret:
    - `RELEASE_KEYSTORE_PASSWORD`: пароль ключа.

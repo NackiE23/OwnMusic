@@ -1,6 +1,11 @@
 package com.nackie.ownmusic.ui
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -28,8 +33,12 @@ import com.nackie.ownmusic.ui.library.LibraryScreen
 import com.nackie.ownmusic.ui.more.MoreScreen
 import com.nackie.ownmusic.ui.navigation.LibraryRoute
 import com.nackie.ownmusic.ui.navigation.MoreRoute
+import com.nackie.ownmusic.ui.navigation.NowPlayingRoute
 import com.nackie.ownmusic.ui.navigation.PlaylistsRoute
 import com.nackie.ownmusic.ui.navigation.TopLevelDestination
+import com.nackie.ownmusic.ui.player.MiniPlayer
+import com.nackie.ownmusic.ui.player.NowPlayingScreen
+import com.nackie.ownmusic.ui.player.PlayerViewModel
 import com.nackie.ownmusic.ui.playlists.PlaylistsScreen
 import com.nackie.ownmusic.ui.theme.OwnMusicTheme
 import org.koin.compose.viewmodel.koinViewModel
@@ -43,6 +52,7 @@ fun App(
     modifier: Modifier = Modifier,
     onDarkThemeChange: (Boolean) -> Unit = {},
     settingsViewModel: SettingsViewModel = koinViewModel(),
+    playerViewModel: PlayerViewModel = koinViewModel(),
 ) {
     val themeMode by settingsViewModel.themeMode.collectAsStateWithLifecycle()
     val darkTheme =
@@ -58,13 +68,30 @@ fun App(
         val navController = rememberNavController()
         val backStackEntry by navController.currentBackStackEntryAsState()
 
+        val destination = backStackEntry?.destination
+        val pauseOnDisconnect by settingsViewModel.pauseOnDisconnect.collectAsStateWithLifecycle()
+        val player by playerViewModel.state.collectAsStateWithLifecycle()
+        val openPlayer = { navController.navigate(NowPlayingRoute) { launchSingleTop = true } }
+
         Scaffold(
             modifier = modifier,
             bottomBar = {
-                BottomBar(
-                    currentDestination = backStackEntry?.destination,
-                    onNavigate = navController::navigateToTopLevel,
-                )
+                if (destination?.hasRoute<NowPlayingRoute>() != true) {
+                    Column {
+                        player.track?.let { track ->
+                            MiniPlayer(
+                                track = track,
+                                isPlaying = player.isPlaying,
+                                failed = player.failed,
+                                positionMs = playerViewModel.positionMs,
+                                onOpen = openPlayer,
+                                onTogglePlayPause = playerViewModel::togglePlayPause,
+                                onNext = playerViewModel::next,
+                            )
+                        }
+                        BottomBar(currentDestination = destination, onNavigate = navController::navigateToTopLevel)
+                    }
+                }
             },
         ) { innerPadding ->
             NavHost(
@@ -72,10 +99,26 @@ fun App(
                 startDestination = LibraryRoute,
                 modifier = Modifier.padding(innerPadding),
             ) {
-                composable<LibraryRoute> { LibraryScreen() }
+                composable<LibraryRoute> { LibraryScreen(playingTrackId = player.track?.id) }
                 composable<PlaylistsRoute> { PlaylistsScreen() }
                 composable<MoreRoute> {
-                    MoreScreen(themeMode = themeMode, onThemeModeChange = settingsViewModel::setThemeMode)
+                    MoreScreen(
+                        themeMode = themeMode,
+                        onThemeModeChange = settingsViewModel::setThemeMode,
+                        pauseOnDisconnect = pauseOnDisconnect,
+                        onPauseOnDisconnectChange = settingsViewModel::setPauseOnDisconnect,
+                    )
+                }
+                composable<NowPlayingRoute>(
+                    enterTransition = { slideInVertically { it } + fadeIn() },
+                    popExitTransition = { slideOutVertically { it } + fadeOut() },
+                ) {
+                    NowPlayingScreen(
+                        state = player,
+                        positionMs = playerViewModel.positionMs,
+                        onAction = playerViewModel::onAction,
+                        onClose = { navController.popBackStack(NowPlayingRoute, inclusive = true) },
+                    )
                 }
             }
         }

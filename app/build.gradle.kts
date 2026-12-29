@@ -39,8 +39,8 @@ android {
                 .get()
                 .toInt()
         // Every release needs a higher versionCode, or Android refuses to install it over the old one.
-        versionCode = 1
-        versionName = "0.0.1"
+        versionCode = 2
+        versionName = "0.1.0"
     }
     signingConfigs {
         if (!keystoreProperties.isEmpty) {
@@ -89,6 +89,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.session)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.serialization.core)
 

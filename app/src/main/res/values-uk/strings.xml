@@ -3,9 +3,35 @@
     <string name="tab_playlists">Плейлисти</string>
     <string name="tab_more">Ще</string>
 
-    <string name="library_empty">Музика з телефону з’явиться тут у версії 0.1</string>
+    <string name="library_permission">Щоб показати музику, OwnMusic потрібен доступ до аудіофайлів на телефоні. Файли нікуди не передаються.</string>
+    <string name="library_permission_grant">Дозволити доступ</string>
+    <string name="library_permission_settings">Відкрити налаштування</string>
+    <string name="library_empty">На телефоні ще немає музики. Скопіюйте файли в папку Music, і вони з’являться тут.</string>
+    <string name="library_shuffle">Перемішати</string>
+    <plurals name="track_count">
+        <item quantity="one">%d трек</item>
+        <item quantity="few">%d треки</item>
+        <item quantity="many">%d треків</item>
+        <item quantity="other">%d треку</item>
+    </plurals>
+    <string name="unknown_artist">Невідомий виконавець</string>
+
+    <string name="player_play">Грати</string>
+    <string name="player_pause">Пауза</string>
+    <string name="player_next">Наступний трек</string>
+    <string name="player_previous">Попередній трек</string>
+    <string name="player_shuffle">Перемішування</string>
+    <string name="player_repeat_off">Повтор: вимкнено</string>
+    <string name="player_repeat_all">Повтор: усе</string>
+    <string name="player_repeat_one">Повтор: цей трек</string>
+    <string name="player_position">Позиція в треку</string>
+    <string name="player_collapse">Згорнути плеєр</string>
+    <string name="player_failed">Не вдалося відтворити файл</string>
     <string name="playlists_empty">Плейлисти з’являться у версії 0.3</string>
 
+    <string name="more_section_playback">Відтворення</string>
+    <string name="more_pause_on_disconnect">Пауза без навушників</string>
+    <string name="more_pause_on_disconnect_hint">Коли відключено дріт або Bluetooth</string>
     <string name="more_section_app">Застосунок</string>
     <string name="more_theme">Тема</string>
     <string name="more_theme_hint">Темна, світла або як у системі</string>

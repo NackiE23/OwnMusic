@@ -14,6 +14,10 @@ internal data object PlaylistsRoute
 @Serializable
 internal data object MoreRoute
 
+/** The full-screen player, above the tabs. */
+@Serializable
+internal data object NowPlayingRoute
+
 /** Bottom navigation tabs, in display order. */
 internal enum class TopLevelDestination(
     val route: Any,

@@ -15,7 +15,14 @@ class SettingsViewModel(
     val themeMode: StateFlow<ThemeMode> =
         settings.themeMode.stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.SYSTEM)
 
+    val pauseOnDisconnect: StateFlow<Boolean> =
+        settings.pauseOnDisconnect.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { settings.setThemeMode(mode) }
+    }
+
+    fun setPauseOnDisconnect(enabled: Boolean) {
+        viewModelScope.launch { settings.setPauseOnDisconnect(enabled) }
     }
 }
