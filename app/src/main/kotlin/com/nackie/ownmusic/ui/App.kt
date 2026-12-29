@@ -67,6 +67,7 @@ import com.nackie.ownmusic.ui.playlists.PlaylistsScreen
 import com.nackie.ownmusic.ui.theme.OwnMusicTheme
 import com.nackie.ownmusic.ui.trackmenu.AddToPlaylistDialog
 import com.nackie.ownmusic.ui.trackmenu.TrackMenu
+import com.nackie.ownmusic.ui.trackmenu.rememberTrackDeleter
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -237,6 +238,7 @@ fun App(
             }
         }
 
+        val deleteTrack = rememberTrackDeleter()
         menu?.let { request ->
             // From the player, the album takes its place rather than covers it.
             val closePlayer = { navController.popBackStack(NowPlayingRoute, inclusive = true) }
@@ -252,6 +254,7 @@ fun App(
                     closePlayer()
                     openArtist(it)
                 },
+                onDelete = deleteTrack,
                 onDismiss = { menu = null },
             )
         }

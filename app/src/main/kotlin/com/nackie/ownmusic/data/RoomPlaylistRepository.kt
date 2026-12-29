@@ -51,4 +51,6 @@ class RoomPlaylistRepository(
     }
 
     override suspend fun countPlay(path: String) = dao.countPlay(path, System.currentTimeMillis())
+
+    override suspend fun forget(path: String) = dao.forget(path)
 }

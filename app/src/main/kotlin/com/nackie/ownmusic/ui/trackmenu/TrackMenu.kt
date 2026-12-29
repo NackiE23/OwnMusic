@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -50,6 +51,7 @@ fun TrackMenu(
     onAddToPlaylist: (List<Track>) -> Unit,
     onOpenAlbum: (Long) -> Unit,
     onOpenArtist: (String?) -> Unit,
+    onDelete: ((Track) -> Unit)?,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: TrackMenuViewModel = koinViewModel(),
@@ -61,11 +63,13 @@ fun TrackMenu(
     @Composable
     fun Action(
         @StringRes label: Int,
+        color: Color = MaterialTheme.colorScheme.onSurface,
         onClick: () -> Unit,
     ) {
         Text(
             text = stringResource(label),
             style = MaterialTheme.typography.bodyLarge,
+            color = color,
             modifier =
                 Modifier
                     .fillMaxWidth()
@@ -107,6 +111,9 @@ fun TrackMenu(
             }
             if (track.artist in state.artists) {
                 Action(R.string.track_open_artist) { onOpenArtist(track.artist) }
+            }
+            if (onDelete != null) {
+                Action(R.string.track_delete, color = MaterialTheme.colorScheme.error) { onDelete(track) }
             }
         }
     }

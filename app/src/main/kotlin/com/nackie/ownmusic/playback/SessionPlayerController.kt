@@ -143,6 +143,13 @@ class SessionPlayerController(
 
     override fun removeFromQueue(key: String) = command { it.indexOf(key)?.let(it::removeMediaItem) }
 
+    override fun removeTrack(trackId: Long) =
+        command {
+            for (index in it.mediaItemCount - 1 downTo 0) {
+                if (it.getMediaItemAt(index).trackId == trackId) it.removeMediaItem(index)
+            }
+        }
+
     override fun moveInQueue(
         key: String,
         afterKey: String,

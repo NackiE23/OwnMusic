@@ -48,4 +48,7 @@ interface PlaylistRepository {
     )
 
     suspend fun countPlay(path: String)
+
+    /** Clears everything about a deleted file. */
+    suspend fun forget(path: String)
 }

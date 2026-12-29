@@ -61,6 +61,9 @@ interface PlayerController {
 
     fun removeFromQueue(key: String)
 
+    /** Takes the track out wherever it is in the queue; if it is playing, the next one starts. */
+    fun removeTrack(trackId: Long)
+
     /** Moves an item to right after [afterKey]. */
     fun moveInQueue(
         key: String,

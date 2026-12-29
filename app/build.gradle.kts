@@ -41,8 +41,8 @@ android {
                 .get()
                 .toInt()
         // Every release needs a higher versionCode, or Android refuses to install it over the old one.
-        versionCode = 4
-        versionName = "1.0.0"
+        versionCode = 5
+        versionName = "1.1.0"
     }
     signingConfigs {
         if (!keystoreProperties.isEmpty) {

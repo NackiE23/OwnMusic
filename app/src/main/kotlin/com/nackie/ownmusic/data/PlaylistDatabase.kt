@@ -99,6 +99,19 @@ interface PlaylistDao {
     @Query("DELETE FROM favorite WHERE path = :path")
     suspend fun deleteFavorite(path: String)
 
+    @Query("DELETE FROM playlist_track WHERE path = :path")
+    suspend fun removeTrackEverywhere(path: String)
+
+    @Query("DELETE FROM play_count WHERE path = :path")
+    suspend fun deletePlayCount(path: String)
+
+    @Transaction
+    suspend fun forget(path: String) {
+        removeTrackEverywhere(path)
+        deleteFavorite(path)
+        deletePlayCount(path)
+    }
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertPlayCount(playCount: PlayCountEntity)
 

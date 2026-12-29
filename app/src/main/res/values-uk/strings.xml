@@ -103,6 +103,7 @@
     <string name="track_remove_from_playlist">Прибрати з плейлиста</string>
     <string name="track_open_album">Перейти до альбому</string>
     <string name="track_open_artist">Перейти до виконавця</string>
+    <string name="track_delete">Видалити з телефона</string>
     <string name="track_will_play_next">Гратиме наступним</string>
     <string name="track_queued">Додано в чергу</string>
     <string name="queue">Черга</string>

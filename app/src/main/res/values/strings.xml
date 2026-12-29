@@ -101,6 +101,7 @@
     <string name="track_remove_from_playlist">Remove from this playlist</string>
     <string name="track_open_album">Go to the album</string>
     <string name="track_open_artist">Go to the artist</string>
+    <string name="track_delete">Delete from the phone</string>
     <string name="track_will_play_next">Will play next</string>
     <string name="track_queued">Added to the queue</string>
     <string name="queue">Queue</string>

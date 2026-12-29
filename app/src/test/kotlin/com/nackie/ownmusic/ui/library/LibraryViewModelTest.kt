@@ -188,6 +188,8 @@ class LibraryViewModelTest {
 
         override fun removeFromQueue(key: String) = Unit
 
+        override fun removeTrack(trackId: Long) = Unit
+
         override fun moveInQueue(
             key: String,
             afterKey: String,

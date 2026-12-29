@@ -72,6 +72,12 @@ class TrackMenuViewModel(
         viewModelScope.launch { repository.remove(id, track.path) }
     }
 
+    /** The library notices by itself that the file is gone. */
+    fun onDeleted(track: Track) {
+        player.removeTrack(track.id)
+        viewModelScope.launch { repository.forget(track.path) }
+    }
+
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
     }
