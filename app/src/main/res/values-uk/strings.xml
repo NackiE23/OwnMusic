@@ -14,6 +14,35 @@
         <item quantity="many">%d треків</item>
         <item quantity="other">%d треку</item>
     </plurals>
+    <plurals name="album_count">
+        <item quantity="one">%d альбом</item>
+        <item quantity="few">%d альбоми</item>
+        <item quantity="many">%d альбомів</item>
+        <item quantity="other">%d альбому</item>
+    </plurals>
+    <string name="library_tracks">Треки</string>
+    <string name="library_albums">Альбоми</string>
+    <string name="library_artists">Виконавці</string>
+    <string name="library_folders">Папки</string>
+    <string name="library_all_hidden">Нічого показати: уся музика в прихованих папках або коротша за межу з налаштувань</string>
+    <string name="sort_newest">Нові спершу</string>
+    <string name="sort_title">За назвою</string>
+    <string name="sort_artist">За виконавцем</string>
+    <string name="search">Пошук</string>
+    <string name="search_hint">Трек, виконавець або альбом</string>
+    <string name="search_clear">Очистити</string>
+    <string name="search_nothing">Нічого не знайдено</string>
+    <string name="folder_phone">Пам’ять телефону</string>
+    <string name="folder_card">Карта пам’яті</string>
+    <string name="folder_up">На папку вище</string>
+    <string name="folder_actions">Дії з папкою</string>
+    <string name="folder_hide">Сховати з бібліотеки</string>
+    <string name="folder_show">Показати</string>
+    <string name="hidden_folders">Приховані з бібліотеки</string>
+    <string name="hidden_folders_empty">Прихованих папок немає. Щоб сховати папку, відкрийте її меню на вкладці «Папки».</string>
+    <string name="unknown_album">Невідомий альбом</string>
+    <string name="various_artists">Різні виконавці</string>
+    <string name="action_back">Назад</string>
     <string name="unknown_artist">Невідомий виконавець</string>
 
     <string name="player_play">Грати</string>
@@ -32,6 +61,13 @@
     <string name="more_section_playback">Відтворення</string>
     <string name="more_pause_on_disconnect">Пауза без навушників</string>
     <string name="more_pause_on_disconnect_hint">Коли відключено дріт або Bluetooth</string>
+    <string name="more_section_library">Бібліотека</string>
+    <string name="more_hidden_folders">Приховані папки</string>
+    <string name="more_hidden_folders_hint">Голосові повідомлення, записи дзвінків</string>
+    <string name="more_short_files">Пропускати короткі файли</string>
+    <string name="more_short_files_hint">Не показувати в бібліотеці</string>
+    <string name="more_short_files_off">Ні</string>
+    <string name="more_short_files_value">до %d с</string>
     <string name="more_section_app">Застосунок</string>
     <string name="more_theme">Тема</string>
     <string name="more_theme_hint">Темна, світла або як у системі</string>

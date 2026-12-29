@@ -39,8 +39,8 @@ android {
                 .get()
                 .toInt()
         // Every release needs a higher versionCode, or Android refuses to install it over the old one.
-        versionCode = 2
-        versionName = "0.1.0"
+        versionCode = 3
+        versionName = "0.2.0"
     }
     signingConfigs {
         if (!keystoreProperties.isEmpty) {

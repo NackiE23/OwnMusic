@@ -6,6 +6,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -28,13 +29,23 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.nackie.ownmusic.domain.ThemeMode
+import com.nackie.ownmusic.ui.library.AlbumScreen
+import com.nackie.ownmusic.ui.library.ArtistScreen
+import com.nackie.ownmusic.ui.library.HiddenFoldersScreen
 import com.nackie.ownmusic.ui.library.LibraryScreen
+import com.nackie.ownmusic.ui.library.LibraryViewModel
+import com.nackie.ownmusic.ui.library.SearchScreen
 import com.nackie.ownmusic.ui.more.MoreScreen
+import com.nackie.ownmusic.ui.navigation.AlbumRoute
+import com.nackie.ownmusic.ui.navigation.ArtistRoute
+import com.nackie.ownmusic.ui.navigation.HiddenFoldersRoute
 import com.nackie.ownmusic.ui.navigation.LibraryRoute
 import com.nackie.ownmusic.ui.navigation.MoreRoute
 import com.nackie.ownmusic.ui.navigation.NowPlayingRoute
 import com.nackie.ownmusic.ui.navigation.PlaylistsRoute
+import com.nackie.ownmusic.ui.navigation.SearchRoute
 import com.nackie.ownmusic.ui.navigation.TopLevelDestination
 import com.nackie.ownmusic.ui.player.MiniPlayer
 import com.nackie.ownmusic.ui.player.NowPlayingScreen
@@ -97,16 +108,49 @@ fun App(
             NavHost(
                 navController = navController,
                 startDestination = LibraryRoute,
-                modifier = Modifier.padding(innerPadding),
+                modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
             ) {
-                composable<LibraryRoute> { LibraryScreen(playingTrackId = player.track?.id) }
+                val openAlbum = { id: Long -> navController.navigate(AlbumRoute(id)) }
+                val openArtist = { name: String? -> navController.navigate(ArtistRoute(name)) }
+                val back: () -> Unit = { navController.popBackStack() }
+                composable<LibraryRoute> {
+                    LibraryScreen(
+                        playingTrackId = player.track?.id,
+                        onOpenAlbum = openAlbum,
+                        onOpenArtist = openArtist,
+                        onSearch = { navController.navigate(SearchRoute) { launchSingleTop = true } },
+                    )
+                }
+                composable<AlbumRoute> { entry ->
+                    AlbumScreen(entry.toRoute<AlbumRoute>().id, playingTrackId = player.track?.id, onBack = back)
+                }
+                composable<ArtistRoute> { entry ->
+                    ArtistScreen(entry.toRoute<ArtistRoute>().name, playingTrackId = player.track?.id, onBack = back)
+                }
+                composable<SearchRoute> {
+                    SearchScreen(
+                        playingTrackId = player.track?.id,
+                        onOpenAlbum = openAlbum,
+                        onOpenArtist = openArtist,
+                        onBack = back,
+                    )
+                }
+                composable<HiddenFoldersRoute> { HiddenFoldersScreen(onBack = back) }
                 composable<PlaylistsRoute> { PlaylistsScreen() }
                 composable<MoreRoute> {
+                    val minDuration by settingsViewModel.minDurationSeconds.collectAsStateWithLifecycle()
+                    val library by koinViewModel<LibraryViewModel>().library.collectAsStateWithLifecycle()
                     MoreScreen(
                         themeMode = themeMode,
                         onThemeModeChange = settingsViewModel::setThemeMode,
                         pauseOnDisconnect = pauseOnDisconnect,
                         onPauseOnDisconnectChange = settingsViewModel::setPauseOnDisconnect,
+                        hiddenFolderCount = library?.hiddenFolders?.size,
+                        onOpenHiddenFolders = {
+                            navController.navigate(HiddenFoldersRoute) { launchSingleTop = true }
+                        },
+                        minDurationSeconds = minDuration,
+                        onMinDurationChange = settingsViewModel::setMinDurationSeconds,
                     )
                 }
                 composable<NowPlayingRoute>(
@@ -133,7 +177,7 @@ private fun BottomBar(
     NavigationBar {
         TopLevelDestination.entries.forEach { destination ->
             NavigationBarItem(
-                selected = currentDestination?.hasRoute(destination.route::class) == true,
+                selected = destination.contains(currentDestination),
                 onClick = { onNavigate(destination) },
                 icon = { Icon(painterResource(destination.icon), contentDescription = null) },
                 label = { Text(stringResource(destination.label)) },
@@ -142,8 +186,15 @@ private fun BottomBar(
     }
 }
 
-/** Switches tabs keeping one back stack entry per tab and restoring its state. */
+private fun TopLevelDestination.contains(destination: NavDestination?): Boolean =
+    destination != null && (children + route::class).any { destination.hasRoute(it) }
+
+/** Switches tabs keeping one back stack entry per tab and restoring its state. The open tab goes back to its start. */
 private fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) {
+    if (destination.contains(currentDestination)) {
+        popBackStack(destination.route, inclusive = false)
+        return
+    }
     navigate(destination.route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true

@@ -13,10 +13,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /** The permission that lets the app see music files. */
 val AUDIO_PERMISSION: String =
@@ -32,6 +34,8 @@ fun Context.hasAudioPermission(): Boolean =
 class MediaStoreMusicRepository(
     private val context: Context,
 ) : MusicRepository {
+    private val refreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
     override val tracks: Flow<List<Track>> =
         callbackFlow {
             val observer =
@@ -42,6 +46,7 @@ class MediaStoreMusicRepository(
                 }
             context.contentResolver.registerContentObserver(COLLECTION, true, observer)
             send(Unit)
+            launch { refreshes.collect { send(Unit) } }
             awaitClose { context.contentResolver.unregisterContentObserver(observer) }
         }
             // A scan reports every file; one more query after the current one is enough.
@@ -49,16 +54,24 @@ class MediaStoreMusicRepository(
             .map { queryTracks() }
             .flowOn(Dispatchers.IO)
 
+    override fun refresh() {
+        refreshes.tryEmit(Unit)
+    }
+
     private fun queryTracks(): List<Track> {
         if (!context.hasAudioPermission()) return emptyList()
         return context.contentResolver
-            .query(COLLECTION, COLUMNS, "${MediaStore.Audio.Media.IS_MUSIC} != 0", null, NEWEST_FIRST)
+            .query(COLLECTION, COLUMNS, "${MediaStore.Audio.Media.IS_MUSIC} != 0", null, null)
             ?.use { cursor ->
                 val id = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
                 val title = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
                 val artist = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
                 val album = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
                 val duration = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+                val albumId = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
+                val path = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
+                val number = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TRACK)
+                val added = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
                 buildList(cursor.count) {
                     while (cursor.moveToNext()) {
                         add(
@@ -68,6 +81,10 @@ class MediaStoreMusicRepository(
                                 artist = tagOrNull(cursor.getString(artist)),
                                 album = tagOrNull(cursor.getString(album)),
                                 durationMs = cursor.getLong(duration),
+                                albumId = cursor.getLong(albumId),
+                                folder = cursor.getString(path).orEmpty().substringBeforeLast('/', ""),
+                                number = cursor.getInt(number),
+                                addedAtSeconds = cursor.getLong(added),
                             ),
                         )
                     }
@@ -84,9 +101,11 @@ class MediaStoreMusicRepository(
                 MediaStore.Audio.Media.ARTIST,
                 MediaStore.Audio.Media.ALBUM,
                 MediaStore.Audio.Media.DURATION,
+                MediaStore.Audio.Media.ALBUM_ID,
+                MediaStore.Audio.Media.DATA,
+                MediaStore.Audio.Media.TRACK,
+                MediaStore.Audio.Media.DATE_ADDED,
             )
-        const val NEWEST_FIRST =
-            "${MediaStore.Audio.Media.DATE_ADDED} DESC, ${MediaStore.Audio.Media._ID} DESC"
     }
 }
 

@@ -1,12 +1,16 @@
 package com.nackie.ownmusic.ui.library
 
+import com.nackie.ownmusic.domain.FolderRules
+import com.nackie.ownmusic.domain.LibrarySource
 import com.nackie.ownmusic.domain.MusicRepository
 import com.nackie.ownmusic.domain.PlayerController
 import com.nackie.ownmusic.domain.PlayerState
+import com.nackie.ownmusic.domain.SettingsRepository
+import com.nackie.ownmusic.domain.ThemeMode
 import com.nackie.ownmusic.domain.Track
+import com.nackie.ownmusic.domain.TrackSort
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -23,15 +27,11 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class LibraryViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
-    private val tracks = MutableStateFlow(listOf(track(1), track(2), track(3)))
     private val player = FakePlayer()
+    private val music = FakeMusic()
+    private val settings = FakeSettings()
     private val viewModel by lazy {
-        LibraryViewModel(
-            object : MusicRepository {
-                override val tracks: Flow<List<Track>> = this@LibraryViewModelTest.tracks
-            },
-            player,
-        )
+        LibraryViewModel(LibrarySource(music, settings, dispatcher), music, settings, player)
     }
 
     @Before
@@ -44,6 +44,8 @@ class LibraryViewModelTest {
         backgroundScope.launch(dispatcher) { viewModel.state.collect {} }
     }
 
+    private fun shownIds() = (viewModel.state.value as LibraryState.Ready).library.tracks.map { it.id }
+
     @Test
     fun asksForPermissionThenShowsTracks() =
         runTest(dispatcher) {
@@ -54,7 +56,8 @@ class LibraryViewModelTest {
             assertEquals(LibraryState.NeedsPermission, viewModel.state.value)
 
             viewModel.onPermissionChecked(true)
-            assertEquals(LibraryState.Ready(tracks.value), viewModel.state.value)
+            assertEquals(listOf(3L, 2L, 1L), shownIds())
+            assertEquals(1, music.refreshes)
         }
 
     @Test
@@ -63,34 +66,98 @@ class LibraryViewModelTest {
             collectState()
             viewModel.onPermissionChecked(true)
 
-            tracks.value = listOf(track(9))
+            music.tracks.value = listOf(track(9))
 
-            assertEquals(LibraryState.Ready(listOf(track(9))), viewModel.state.value)
+            assertEquals(listOf(9L), shownIds())
         }
 
     @Test
-    fun playsTheWholeListFromTheTappedTrack() =
+    fun hidesAFolderAndShowsItAgain() =
         runTest(dispatcher) {
             collectState()
             viewModel.onPermissionChecked(true)
 
-            viewModel.play(track(2))
+            viewModel.hideFolder(FOLDER)
+            assertEquals(emptyList<Long>(), shownIds())
 
-            assertEquals(tracks.value to 1, player.played)
+            viewModel.showFolder(FOLDER)
+            assertEquals(listOf(3L, 2L, 1L), shownIds())
         }
 
     @Test
-    fun ignoresATrackThatIsGone() =
+    fun appliesTheChosenOrder() =
         runTest(dispatcher) {
             collectState()
             viewModel.onPermissionChecked(true)
 
-            viewModel.play(track(42))
+            viewModel.setSort(TrackSort.TITLE)
 
-            assertEquals(null, player.played)
+            assertEquals(listOf(1L, 2L, 3L), shownIds())
         }
 
-    private fun track(id: Long) = Track(id, "Track $id", artist = null, album = null, durationMs = 1_000)
+    @Test
+    fun playsTheListFromTheTappedTrack() {
+        val tracks = listOf(track(1), track(2), track(3))
+
+        viewModel.play(tracks, track(2))
+
+        assertEquals(tracks to 1, player.played)
+    }
+
+    @Test
+    fun ignoresATrackThatIsGone() {
+        viewModel.play(listOf(track(1)), track(42))
+
+        assertEquals(null, player.played)
+    }
+
+    private fun track(id: Long) =
+        Track(id, "Track $id", artist = null, album = null, durationMs = 100_000, folder = FOLDER)
+
+    private inner class FakeMusic : MusicRepository {
+        var refreshes = 0
+        override val tracks = MutableStateFlow(listOf(track(1), track(2), track(3)))
+
+        override fun refresh() {
+            refreshes++
+        }
+    }
+
+    private class FakeSettings : SettingsRepository {
+        override val themeMode = MutableStateFlow(ThemeMode.SYSTEM)
+        override val pauseOnDisconnect = MutableStateFlow(true)
+        override val trackSort = MutableStateFlow(TrackSort.NEWEST)
+        override val minDurationSeconds = MutableStateFlow(30)
+        override val folderRules = MutableStateFlow(FolderRules())
+
+        override suspend fun setThemeMode(mode: ThemeMode) {
+            themeMode.value = mode
+        }
+
+        override suspend fun setPauseOnDisconnect(enabled: Boolean) {
+            pauseOnDisconnect.value = enabled
+        }
+
+        override suspend fun setTrackSort(sort: TrackSort) {
+            trackSort.value = sort
+        }
+
+        override suspend fun setMinDurationSeconds(seconds: Int) {
+            minDurationSeconds.value = seconds
+        }
+
+        override suspend fun hideFolder(path: String) {
+            folderRules.value = folderRules.value.hide(path)
+        }
+
+        override suspend fun showFolder(path: String) {
+            folderRules.value = folderRules.value.show(path)
+        }
+    }
+
+    private companion object {
+        const val FOLDER = "/storage/emulated/0/Music"
+    }
 
     private class FakePlayer : PlayerController {
         var played: Pair<List<Track>, Int>? = null

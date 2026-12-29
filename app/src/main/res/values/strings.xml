@@ -14,6 +14,33 @@
         <item quantity="one">%d track</item>
         <item quantity="other">%d tracks</item>
     </plurals>
+    <plurals name="album_count">
+        <item quantity="one">%d album</item>
+        <item quantity="other">%d albums</item>
+    </plurals>
+    <string name="library_tracks">Tracks</string>
+    <string name="library_albums">Albums</string>
+    <string name="library_artists">Artists</string>
+    <string name="library_folders">Folders</string>
+    <string name="library_all_hidden">Nothing to show: all music is in hidden folders or shorter than the limit in the settings</string>
+    <string name="sort_newest">Newest first</string>
+    <string name="sort_title">By title</string>
+    <string name="sort_artist">By artist</string>
+    <string name="search">Search</string>
+    <string name="search_hint">Track, artist or album</string>
+    <string name="search_clear">Clear</string>
+    <string name="search_nothing">Nothing found</string>
+    <string name="folder_phone">Phone storage</string>
+    <string name="folder_card">Memory card</string>
+    <string name="folder_up">Up one folder</string>
+    <string name="folder_actions">Folder actions</string>
+    <string name="folder_hide">Hide from the library</string>
+    <string name="folder_show">Show</string>
+    <string name="hidden_folders">Hidden from the library</string>
+    <string name="hidden_folders_empty">No hidden folders. To hide one, open its menu in the Folders tab.</string>
+    <string name="unknown_album">Unknown album</string>
+    <string name="various_artists">Various artists</string>
+    <string name="action_back">Back</string>
     <string name="unknown_artist">Unknown artist</string>
 
     <string name="player_play">Play</string>
@@ -32,6 +59,13 @@
     <string name="more_section_playback">Playback</string>
     <string name="more_pause_on_disconnect">Pause without headphones</string>
     <string name="more_pause_on_disconnect_hint">When wired or Bluetooth headphones disconnect</string>
+    <string name="more_section_library">Library</string>
+    <string name="more_hidden_folders">Hidden folders</string>
+    <string name="more_hidden_folders_hint">Voice messages, call recordings</string>
+    <string name="more_short_files">Skip short files</string>
+    <string name="more_short_files_hint">Keep them out of the library</string>
+    <string name="more_short_files_off">Off</string>
+    <string name="more_short_files_value">under %d s</string>
     <string name="more_section_app">App</string>
     <string name="more_theme">Theme</string>
     <string name="more_theme_hint">Dark, light or same as the system</string>

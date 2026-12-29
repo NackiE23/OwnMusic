@@ -11,16 +11,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.nackie.ownmusic.BuildConfig
 import com.nackie.ownmusic.R
 import com.nackie.ownmusic.domain.ThemeMode
+import com.nackie.ownmusic.ui.components.ChoiceDialog
 import com.nackie.ownmusic.ui.components.ScreenTitle
 
 @Composable
@@ -44,9 +40,14 @@ fun MoreScreen(
     onThemeModeChange: (ThemeMode) -> Unit,
     pauseOnDisconnect: Boolean,
     onPauseOnDisconnectChange: (Boolean) -> Unit,
+    hiddenFolderCount: Int?,
+    onOpenHiddenFolders: () -> Unit,
+    minDurationSeconds: Int?,
+    onMinDurationChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var choosingTheme by rememberSaveable { mutableStateOf(false) }
+    var choosingMinDuration by rememberSaveable { mutableStateOf(false) }
 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         ScreenTitle(stringResource(R.string.tab_more))
@@ -63,17 +64,28 @@ fun MoreScreen(
         ) {
             Switch(checked = pauseOnDisconnect, onCheckedChange = null)
         }
+        SectionTitle(stringResource(R.string.more_section_library))
+        SettingRow(
+            title = stringResource(R.string.more_hidden_folders),
+            hint = stringResource(R.string.more_hidden_folders_hint),
+            modifier = Modifier.clickable(onClick = onOpenHiddenFolders),
+        ) {
+            if (hiddenFolderCount != null) ValueText(hiddenFolderCount.toString())
+        }
+        SettingRow(
+            title = stringResource(R.string.more_short_files),
+            hint = stringResource(R.string.more_short_files_hint),
+            modifier = Modifier.clickable { choosingMinDuration = true },
+        ) {
+            if (minDurationSeconds != null) ValueText(minDurationLabel(minDurationSeconds))
+        }
         SectionTitle(stringResource(R.string.more_section_app))
         SettingRow(
             title = stringResource(R.string.more_theme),
             hint = stringResource(R.string.more_theme_hint),
             modifier = Modifier.clickable { choosingTheme = true },
         ) {
-            Text(
-                text = stringResource(themeMode.label),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            ValueText(stringResource(themeMode.label))
         }
         SettingRow(
             title = stringResource(R.string.more_offline),
@@ -82,8 +94,11 @@ fun MoreScreen(
     }
 
     if (choosingTheme) {
-        ThemeDialog(
+        ChoiceDialog(
+            title = stringResource(R.string.more_theme),
+            options = ThemeMode.entries,
             selected = themeMode,
+            label = { stringResource(it.label) },
             onSelect = {
                 onThemeModeChange(it)
                 choosingTheme = false
@@ -91,6 +106,42 @@ fun MoreScreen(
             onDismiss = { choosingTheme = false },
         )
     }
+    if (choosingMinDuration) {
+        ChoiceDialog(
+            title = stringResource(R.string.more_short_files),
+            options = MIN_DURATION_OPTIONS,
+            selected = minDurationSeconds,
+            label = { minDurationLabel(it) },
+            onSelect = {
+                onMinDurationChange(it)
+                choosingMinDuration = false
+            },
+            onDismiss = { choosingMinDuration = false },
+        )
+    }
+}
+
+@Composable
+private fun minDurationLabel(seconds: Int): String =
+    if (seconds == 0) {
+        stringResource(R.string.more_short_files_off)
+    } else {
+        stringResource(R.string.more_short_files_value, seconds)
+    }
+
+private val MIN_DURATION_OPTIONS = listOf(0, 15, 30, 60)
+
+@Composable
+private fun ValueText(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -128,44 +179,6 @@ private fun SettingRow(
         Spacer(Modifier.width(12.dp))
         trailing()
     }
-}
-
-@Composable
-private fun ThemeDialog(
-    selected: ThemeMode,
-    onSelect: (ThemeMode) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.more_theme)) },
-        text = {
-            Column(Modifier.selectableGroup()) {
-                ThemeMode.entries.forEach { mode ->
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .selectable(
-                                    selected = mode == selected,
-                                    role = Role.RadioButton,
-                                    onClick = { onSelect(mode) },
-                                ),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = mode == selected, onClick = null)
-                        Text(
-                            text = stringResource(mode.label),
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.padding(start = 12.dp),
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
-    )
 }
 
 @get:StringRes

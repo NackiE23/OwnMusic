@@ -18,6 +18,14 @@ class SettingsViewModel(
     val pauseOnDisconnect: StateFlow<Boolean> =
         settings.pauseOnDisconnect.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
+    /** Null until read, so that the screen does not show a wrong number first. */
+    val minDurationSeconds: StateFlow<Int?> =
+        settings.minDurationSeconds.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun setMinDurationSeconds(seconds: Int) {
+        viewModelScope.launch { settings.setMinDurationSeconds(seconds) }
+    }
+
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { settings.setThemeMode(mode) }
     }
