@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Outline note inside the 66dp safe zone. Also the monochrome layer. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M48,66V40L70,35.500V61"
+        android:strokeWidth="3.5"
+        android:strokeColor="#FFC233"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M36,66a6,6 0,1 0,12 0a6,6 0,1 0,-12 0zM58,61a6,6 0,1 0,12 0a6,6 0,1 0,-12 0z"
+        android:strokeWidth="3.5"
+        android:strokeColor="#FFC233" />
+</vector>

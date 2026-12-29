@@ -1,0 +1,18 @@
+<resources>
+    <string name="tab_library">Бібліотека</string>
+    <string name="tab_playlists">Плейлисти</string>
+    <string name="tab_more">Ще</string>
+
+    <string name="library_empty">Музика з телефону з’явиться тут у версії 0.1</string>
+    <string name="playlists_empty">Плейлисти з’являться у версії 0.3</string>
+
+    <string name="more_section_app">Застосунок</string>
+    <string name="more_theme">Тема</string>
+    <string name="more_theme_hint">Темна, світла або як у системі</string>
+    <string name="theme_system">Як у системі</string>
+    <string name="theme_light">Світла</string>
+    <string name="theme_dark">Темна</string>
+    <string name="more_offline">Без доступу до інтернету</string>
+    <string name="more_offline_hint">Реклами й аналітики немає. Версія %1$s</string>
+    <string name="action_close">Закрити</string>
+</resources>
