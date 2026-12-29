@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -21,6 +22,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nackie.ownmusic.R
@@ -37,7 +39,12 @@ fun ItemRow(
     trailing: @Composable () -> Unit = {},
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(
+                    min = 64.dp,
+                ).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading()
@@ -66,6 +73,7 @@ fun TrackRow(
     track: Track,
     isCurrent: Boolean,
     onClick: () -> Unit,
+    onMenu: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     ItemRow(
@@ -74,6 +82,15 @@ fun TrackRow(
         leading = { SmallCover(track.id) },
         modifier = modifier.clickable(onClick = onClick),
         titleColor = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+        trailing = {
+            IconButton(onClick = onMenu) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_more),
+                    contentDescription = stringResource(R.string.track_actions),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
     )
 }
 
@@ -95,12 +112,14 @@ fun SmallCover(
 fun IconTile(
     @DrawableRes icon: Int,
     modifier: Modifier = Modifier,
+    highlighted: Boolean = false,
 ) {
+    val colors = MaterialTheme.colorScheme
     Surface(
         modifier = modifier.size(48.dp),
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = if (highlighted) colors.secondaryContainer else colors.surfaceContainer,
+        contentColor = if (highlighted) colors.onSecondaryContainer else colors.onSurfaceVariant,
     ) {
         Icon(painterResource(icon), contentDescription = null, modifier = Modifier.padding(12.dp))
     }

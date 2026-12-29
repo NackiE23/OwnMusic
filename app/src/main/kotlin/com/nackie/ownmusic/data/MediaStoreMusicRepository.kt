@@ -82,6 +82,7 @@ class MediaStoreMusicRepository(
                                 album = tagOrNull(cursor.getString(album)),
                                 durationMs = cursor.getLong(duration),
                                 albumId = cursor.getLong(albumId),
+                                path = cursor.getString(path).orEmpty(),
                                 folder = cursor.getString(path).orEmpty().substringBeforeLast('/', ""),
                                 number = cursor.getInt(number),
                                 addedAtSeconds = cursor.getLong(added),

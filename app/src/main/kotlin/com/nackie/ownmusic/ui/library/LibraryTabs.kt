@@ -51,6 +51,7 @@ internal fun TracksTab(
     onPlay: (List<Track>, Track) -> Unit,
     onShuffle: (List<Track>) -> Unit,
     onSortChange: (TrackSort) -> Unit,
+    onTrackMenu: (Track) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (library.tracks.isEmpty()) {
@@ -78,6 +79,7 @@ internal fun TracksTab(
                     track = track,
                     isCurrent = track.id == playingTrackId,
                     onClick = { onPlay(library.tracks, track) },
+                    onMenu = { onTrackMenu(track) },
                 )
             }
         }

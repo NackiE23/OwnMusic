@@ -18,13 +18,13 @@
 
 ## Стек і структура
 
-Kotlin, Jetpack Compose (Material 3), MVVM з Flow/StateFlow, DataStore, Koin, Navigation Compose, Media3, version catalog. Версії збігаються з OwnExpenses, де це можливо. Залежності додаються на етапі, де вони потрібні: Room (3: плейлисти), Glance (4).
+Kotlin, Jetpack Compose (Material 3), MVVM з Flow/StateFlow, DataStore, Koin, Navigation Compose, Media3, version catalog. Версії збігаються з OwnExpenses, де це можливо. Room (KSP) лише для плейлистів, улюбленого й лічильника прослуховувань; схеми лежать в `app/schemas`.
 
 Один модуль `app`, пакети `com.nackie.ownmusic`:
 
 - `domain`: моделі й інтерфейси репозиторіїв, без Android API. `LibrarySource` дає всім екранам одну бібліотеку: файли з MediaStore після фільтрів (`FolderRules`, мінімальна тривалість), згруповані в `buildLibrary`.
-- `data`: реалізації (DataStore, MediaStore, `CoverLoader` для обкладинок; далі Room).
-- `playback`: `PlaybackService` (ExoPlayer і MediaSession, живе довше за екрани) і `SessionPlayerController`, через який із ним говорить UI. З'єднання тримається лише між `onStart` і `onStop` активності.
+- `data`: реалізації (DataStore, MediaStore, Room, `CoverLoader` для обкладинок).
+- `playback`: `PlaybackService` (ExoPlayer і MediaSession, живе довше за екрани) і `SessionPlayerController`, через який із ним говорить UI. Перемішування робить `QueueShuffler`, фізично переставляючи чергу; власний shuffle order ExoPlayer вимкнений. `QueueKeeper` зберігає чергу й позицію. З'єднання тримається лише між `onStart` і `onStop` активності.
 - `di`: модуль Koin.
 - `ui`: `App` (тема, навігація), `theme`, `navigation`, `components`, по пакету на екран.
 

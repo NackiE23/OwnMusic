@@ -47,6 +47,8 @@ fun LibraryScreen(
     onOpenAlbum: (Long) -> Unit,
     onOpenArtist: (String?) -> Unit,
     onSearch: () -> Unit,
+    onTrackMenu: (Track) -> Unit,
+    onAddToPlaylist: (List<Track>) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LibraryViewModel = koinViewModel(),
 ) {
@@ -82,6 +84,8 @@ fun LibraryScreen(
                     onOpenAlbum = onOpenAlbum,
                     onOpenArtist = onOpenArtist,
                     onSearch = onSearch,
+                    onTrackMenu = onTrackMenu,
+                    onAddToPlaylist = onAddToPlaylist,
                     onPlay = viewModel::play,
                     onShuffle = viewModel::shuffle,
                     onSortChange = viewModel::setSort,
@@ -102,6 +106,8 @@ private fun LibraryTabs(
     onOpenAlbum: (Long) -> Unit,
     onOpenArtist: (String?) -> Unit,
     onSearch: () -> Unit,
+    onTrackMenu: (Track) -> Unit,
+    onAddToPlaylist: (List<Track>) -> Unit,
     onPlay: (List<Track>, Track) -> Unit,
     onShuffle: (List<Track>) -> Unit,
     onSortChange: (TrackSort) -> Unit,
@@ -131,7 +137,7 @@ private fun LibraryTabs(
         HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
             when (LibraryTab.entries[page]) {
                 LibraryTab.TRACKS -> {
-                    TracksTab(library, playingTrackId, onPlay, onShuffle, onSortChange)
+                    TracksTab(library, playingTrackId, onPlay, onShuffle, onSortChange, onTrackMenu)
                 }
 
                 LibraryTab.ALBUMS -> {
@@ -149,6 +155,8 @@ private fun LibraryTabs(
                         isActive = pager.currentPage == page,
                         onPlay = onPlay,
                         onShuffle = onShuffle,
+                        onTrackMenu = onTrackMenu,
+                        onAddToPlaylist = onAddToPlaylist,
                         onHideFolder = onHideFolder,
                         onShowFolder = onShowFolder,
                     )

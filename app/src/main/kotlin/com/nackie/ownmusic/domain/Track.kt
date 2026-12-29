@@ -13,4 +13,6 @@ data class Track(
     /** Disc and track as MediaStore keeps them: 2003 is track 3 of disc 2; 0 when there is no tag. */
     val number: Int = 0,
     val addedAtSeconds: Long = 0,
+    /** Playlists refer to files by path: MediaStore may give a file a new id. */
+    val path: String = "",
 )

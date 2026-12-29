@@ -1,5 +1,6 @@
 package com.nackie.ownmusic.ui.player
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nackie.ownmusic.R
 import com.nackie.ownmusic.domain.PlayerState
@@ -55,12 +58,37 @@ fun NowPlayingScreen(
     state: PlayerState,
     positionMs: Flow<Long>,
     onAction: (PlayerAction) -> Unit,
+    isFavorite: Boolean,
+    timerLabel: String?,
+    onToggleFavorite: (Track) -> Unit,
+    onTrackMenu: (Track) -> Unit,
+    onOpenTimer: () -> Unit,
+    onOpenQueue: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
-        TopBar(album = state.track?.album.orEmpty(), onClose = onClose)
+        TopBar(
+            album = state.track?.album.orEmpty(),
+            onClose = onClose,
+            onMenu = state.track?.let { { onTrackMenu(it) } },
+        )
         val track = state.track ?: return@Column
+        val controls: @Composable (Arrangement.Vertical, Modifier) -> Unit = { arrangement, controlsModifier ->
+            Controls(
+                state = state,
+                track = track,
+                positionMs = positionMs,
+                onAction = onAction,
+                isFavorite = isFavorite,
+                timerLabel = timerLabel,
+                onToggleFavorite = { onToggleFavorite(track) },
+                onOpenTimer = onOpenTimer,
+                onOpenQueue = onOpenQueue,
+                arrangement = arrangement,
+                modifier = controlsModifier,
+            )
+        }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             if (maxWidth > maxHeight) {
                 Row(
@@ -68,14 +96,7 @@ fun NowPlayingScreen(
                     horizontalArrangement = Arrangement.spacedBy(28.dp),
                 ) {
                     BigCover(track.id, Modifier.fillMaxHeight().weight(1f))
-                    Controls(
-                        state = state,
-                        track = track,
-                        positionMs = positionMs,
-                        onAction = onAction,
-                        arrangement = Arrangement.SpaceEvenly,
-                        modifier = Modifier.fillMaxHeight().weight(1f),
-                    )
+                    controls(Arrangement.SpaceEvenly, Modifier.fillMaxHeight().weight(1f))
                 }
             } else {
                 Column(
@@ -83,7 +104,7 @@ fun NowPlayingScreen(
                     verticalArrangement = Arrangement.spacedBy(28.dp),
                 ) {
                     BigCover(track.id, Modifier.fillMaxWidth().weight(1f))
-                    Controls(state, track, positionMs, onAction, Arrangement.spacedBy(28.dp))
+                    controls(Arrangement.spacedBy(24.dp), Modifier)
                 }
             }
         }
@@ -94,6 +115,7 @@ fun NowPlayingScreen(
 private fun TopBar(
     album: String,
     onClose: () -> Unit,
+    onMenu: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -107,9 +129,11 @@ private fun TopBar(
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            // As wide as the button on the left, to keep the text centered.
-            modifier = Modifier.weight(1f).padding(end = 48.dp),
+            modifier = Modifier.weight(1f),
         )
+        IconButton(onClick = { onMenu?.invoke() }, enabled = onMenu != null) {
+            Icon(painterResource(R.drawable.ic_more), stringResource(R.string.track_actions))
+        }
     }
 }
 
@@ -135,13 +159,74 @@ private fun Controls(
     track: Track,
     positionMs: Flow<Long>,
     onAction: (PlayerAction) -> Unit,
+    isFavorite: Boolean,
+    timerLabel: String?,
+    onToggleFavorite: () -> Unit,
+    onOpenTimer: () -> Unit,
+    onOpenQueue: () -> Unit,
     arrangement: Arrangement.Vertical,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = arrangement) {
-        TrackTitle(track, state.failed)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TrackTitle(track, state.failed, Modifier.weight(1f))
+            IconToggleButton(checked = isFavorite, onCheckedChange = { onToggleFavorite() }) {
+                Icon(
+                    painterResource(if (isFavorite) R.drawable.ic_heart_filled else R.drawable.ic_heart),
+                    stringResource(R.string.playlist_favorites),
+                )
+            }
+        }
         SeekBar(track, positionMs, onSeek = { onAction(PlayerAction.SeekTo(it)) })
         Buttons(state, onAction)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PanelButton(
+                icon = R.drawable.ic_timer,
+                text = timerLabel ?: stringResource(R.string.timer),
+                active = timerLabel != null,
+                onClick = onOpenTimer,
+                modifier = Modifier.weight(1f),
+            )
+            PanelButton(
+                icon = R.drawable.ic_queue,
+                text = stringResource(R.string.queue),
+                active = false,
+                onClick = onOpenQueue,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PanelButton(
+    @DrawableRes icon: Int,
+    text: String,
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+        modifier = modifier.height(48.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 10.dp),
+            )
+        }
     }
 }
 

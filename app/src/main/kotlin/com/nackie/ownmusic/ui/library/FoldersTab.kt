@@ -51,6 +51,8 @@ internal fun FoldersTab(
     isActive: Boolean,
     onPlay: (List<Track>, Track) -> Unit,
     onShuffle: (List<Track>) -> Unit,
+    onTrackMenu: (Track) -> Unit,
+    onAddToPlaylist: (List<Track>) -> Unit,
     onHideFolder: (String) -> Unit,
     onShowFolder: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -73,6 +75,7 @@ internal fun FoldersTab(
                     tracks.firstOrNull()?.let { onPlay(tracks, it) }
                 },
                 onShuffle = { onShuffle(tracksUnder(library, folder.path)) },
+                onAddToPlaylist = { onAddToPlaylist(tracksUnder(library, folder.path)) },
                 onHide = { onHideFolder(folder.path) },
             )
         }
@@ -81,6 +84,7 @@ internal fun FoldersTab(
                 track = track,
                 isCurrent = track.id == playingTrackId,
                 onClick = { onPlay(content.tracks, track) },
+                onMenu = { onTrackMenu(track) },
             )
         }
         if (parent == null && library.hiddenFolders.isNotEmpty()) {
@@ -144,6 +148,7 @@ private fun FolderRow(
     onOpen: () -> Unit,
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
+    onAddToPlaylist: () -> Unit,
     onHide: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -166,6 +171,7 @@ private fun FolderRow(
                 listOf(
                     R.string.player_play to onPlay,
                     R.string.library_shuffle to onShuffle,
+                    R.string.track_add_to_playlist to onAddToPlaylist,
                     R.string.folder_hide to onHide,
                 ).forEach { (label, action) ->
                     DropdownMenuItem(

@@ -37,9 +37,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nackie.ownmusic.R
+import com.nackie.ownmusic.domain.Track
 import com.nackie.ownmusic.ui.components.ItemRow
 import com.nackie.ownmusic.ui.components.SmallCover
 import com.nackie.ownmusic.ui.components.TrackRow
+import kotlinx.coroutines.flow.first
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -47,6 +49,7 @@ fun SearchScreen(
     playingTrackId: Long?,
     onOpenAlbum: (Long) -> Unit,
     onOpenArtist: (String?) -> Unit,
+    onTrackMenu: (Track) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SearchViewModel = koinViewModel(),
@@ -82,6 +85,7 @@ fun SearchScreen(
                     track = track,
                     isCurrent = track.id == playingTrackId,
                     onClick = { viewModel.play(found.tracks, track) },
+                    onMenu = { onTrackMenu(track) },
                 )
             }
         }

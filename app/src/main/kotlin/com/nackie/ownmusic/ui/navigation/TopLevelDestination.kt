@@ -32,6 +32,15 @@ internal data object SearchRoute
 @Serializable
 internal data object HiddenFoldersRoute
 
+/** A negative [id] is an automatic playlist. */
+@Serializable
+internal data class PlaylistRoute(
+    val id: Long,
+)
+
+@Serializable
+internal data object QueueRoute
+
 /** The full-screen player, above the tabs. */
 @Serializable
 internal data object NowPlayingRoute
@@ -49,6 +58,6 @@ internal enum class TopLevelDestination(
         R.drawable.ic_tab_library,
         listOf(AlbumRoute::class, ArtistRoute::class, SearchRoute::class),
     ),
-    PLAYLISTS(PlaylistsRoute, R.string.tab_playlists, R.drawable.ic_tab_playlists),
+    PLAYLISTS(PlaylistsRoute, R.string.tab_playlists, R.drawable.ic_tab_playlists, listOf(PlaylistRoute::class)),
     MORE(MoreRoute, R.string.tab_more, R.drawable.ic_tab_more, listOf(HiddenFoldersRoute::class)),
 }

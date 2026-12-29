@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,10 +25,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nackie.ownmusic.R
 import com.nackie.ownmusic.domain.Track
@@ -35,12 +38,15 @@ import com.nackie.ownmusic.ui.components.Cover
 import com.nackie.ownmusic.ui.components.ScreenHeader
 import com.nackie.ownmusic.ui.components.TrackRow
 import com.nackie.ownmusic.ui.components.formatDuration
+import kotlinx.coroutines.flow.first
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun AlbumScreen(
     albumId: Long,
     playingTrackId: Long?,
+    onTrackMenu: (Track) -> Unit,
+    onAddToPlaylist: (List<Track>) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LibraryViewModel = koinViewModel(),
@@ -56,6 +62,8 @@ fun AlbumScreen(
             playingTrackId = playingTrackId,
             onPlay = viewModel::play,
             onShuffle = viewModel::shuffle,
+            onTrackMenu = onTrackMenu,
+            onAddToPlaylist = onAddToPlaylist,
             onBack = onBack,
             modifier = modifier,
         )
@@ -67,6 +75,8 @@ fun AlbumScreen(
 fun ArtistScreen(
     name: String?,
     playingTrackId: Long?,
+    onTrackMenu: (Track) -> Unit,
+    onAddToPlaylist: (List<Track>) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LibraryViewModel = koinViewModel(),
@@ -82,6 +92,8 @@ fun ArtistScreen(
             playingTrackId = playingTrackId,
             onPlay = viewModel::play,
             onShuffle = viewModel::shuffle,
+            onTrackMenu = onTrackMenu,
+            onAddToPlaylist = onAddToPlaylist,
             onBack = onBack,
             modifier = modifier,
         )
@@ -90,7 +102,7 @@ fun ArtistScreen(
 
 /** The files may be deleted or hidden while the screen is open. */
 @Composable
-private fun CloseWhenGone(
+internal fun CloseWhenGone(
     isGone: Boolean,
     onBack: () -> Unit,
 ) {
@@ -99,18 +111,37 @@ private fun CloseWhenGone(
 }
 
 @Composable
-private fun CollectionScreen(
+internal fun CollectionScreen(
     title: String,
     details: String,
     tracks: List<Track>,
     playingTrackId: Long?,
     onPlay: (List<Track>, Track) -> Unit,
     onShuffle: (List<Track>) -> Unit,
+    onTrackMenu: (Track) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onAddToPlaylist: ((List<Track>) -> Unit)? = null,
+    emptyMessage: String = "",
 ) {
     Column(modifier.fillMaxSize()) {
-        ScreenHeader(title = "", onBack = onBack)
+        if (tracks.isEmpty()) {
+            ScreenHeader(title = title, onBack = onBack)
+            Text(
+                text = emptyMessage,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(16.dp),
+            )
+            return@Column
+        }
+        ScreenHeader(title = "", onBack = onBack) {
+            if (onAddToPlaylist != null) {
+                IconButton(onClick = { onAddToPlaylist(tracks) }) {
+                    Icon(painterResource(R.drawable.ic_add), stringResource(R.string.track_add_to_playlist))
+                }
+            }
+        }
         LazyColumn(Modifier.fillMaxSize()) {
             item(key = "header") {
                 CollectionHeader(
@@ -122,7 +153,12 @@ private fun CollectionScreen(
                 )
             }
             items(tracks, key = { it.id }) { track ->
-                TrackRow(track = track, isCurrent = track.id == playingTrackId, onClick = { onPlay(tracks, track) })
+                TrackRow(
+                    track = track,
+                    isCurrent = track.id == playingTrackId,
+                    onClick = { onPlay(tracks, track) },
+                    onMenu = { onTrackMenu(track) },
+                )
             }
         }
     }
@@ -153,13 +189,15 @@ private fun CollectionHeader(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() },
                 )
-                Text(
-                    text = details,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                if (details.isNotEmpty()) {
+                    Text(
+                        text = details,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Text(
                     text =
                         pluralStringResource(R.plurals.track_count, tracks.size, tracks.size) + " · " +

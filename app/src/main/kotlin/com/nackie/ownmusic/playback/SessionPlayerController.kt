@@ -2,19 +2,15 @@ package com.nackie.ownmusic.playback
 
 import android.content.ComponentName
 import android.content.Context
-import android.os.Bundle
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
-import com.nackie.ownmusic.data.trackUri
 import com.nackie.ownmusic.domain.PlayerController
 import com.nackie.ownmusic.domain.PlayerState
-import com.nackie.ownmusic.domain.RepeatMode
+import com.nackie.ownmusic.domain.QueueItem
 import com.nackie.ownmusic.domain.Track
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -37,6 +33,9 @@ class SessionPlayerController(
     private val mutableState = MutableStateFlow(PlayerState())
     override val state = mutableState.asStateFlow()
 
+    private val mutableQueue = MutableStateFlow<List<QueueItem>>(emptyList())
+    override val queue = mutableQueue.asStateFlow()
+
     override val positionMs: Flow<Long> =
         flow {
             while (true) {
@@ -51,6 +50,7 @@ class SessionPlayerController(
                 player: Player,
                 events: Player.Events,
             ) {
+                if (events.contains(Player.EVENT_TIMELINE_CHANGED)) mutableQueue.value = player.toQueue()
                 mutableState.value = player.toState()
             }
         }
@@ -75,6 +75,7 @@ class SessionPlayerController(
             }
         controller = connected
         connected.addListener(listener)
+        mutableQueue.value = connected.toQueue()
         mutableState.value = connected.toState()
         pendingCommand?.invoke(connected)
         pendingCommand = null
@@ -105,9 +106,59 @@ class SessionPlayerController(
         startIndex: Int,
     ) {
         setMediaItems(tracks.map { it.toMediaItem() }, startIndex, C.TIME_UNSET)
+        if (shuffleModeEnabled) {
+            // The service shuffles the queue when the mode turns on.
+            shuffleModeEnabled = false
+            shuffleModeEnabled = true
+        }
         prepare()
         play()
     }
+
+    override fun playNext(tracks: List<Track>) =
+        command {
+            if (it.mediaItemCount == 0) {
+                it.start(tracks, 0)
+            } else {
+                it.addMediaItems(it.currentMediaItemIndex + 1, tracks.map { track -> track.toMediaItem() })
+            }
+        }
+
+    override fun addToQueue(tracks: List<Track>) =
+        command {
+            if (it.mediaItemCount == 0) {
+                it.start(tracks, 0)
+            } else {
+                it.addMediaItems(tracks.map { track -> track.toMediaItem() })
+            }
+        }
+
+    override fun playQueueItem(key: String) =
+        command {
+            val index = it.indexOf(key) ?: return@command
+            it.seekToDefaultPosition(index)
+            it.prepare()
+            it.play()
+        }
+
+    override fun removeFromQueue(key: String) = command { it.indexOf(key)?.let(it::removeMediaItem) }
+
+    override fun moveInQueue(
+        key: String,
+        afterKey: String,
+    ) = command {
+        val from = it.indexOf(key) ?: return@command
+        val after = it.indexOf(afterKey) ?: return@command
+        it.moveMediaItem(from, if (from <= after) after else after + 1)
+    }
+
+    override fun clearUpcoming() = command { it.removeMediaItems(it.currentMediaItemIndex + 1, it.mediaItemCount) }
+
+    private fun Player.indexOf(key: String): Int? =
+        (0 until mediaItemCount).firstOrNull { getMediaItemAt(it).mediaId == key }
+
+    private fun Player.toQueue(): List<QueueItem> =
+        items().mapNotNull { item -> item.toTrack()?.let { QueueItem(item.mediaId, it) } }
 
     override fun togglePlayPause() =
         command {
@@ -149,64 +200,17 @@ class SessionPlayerController(
     }
 }
 
-private fun Track.toMediaItem(): MediaItem =
-    MediaItem
-        .Builder()
-        .setMediaId(id.toString())
-        .setUri(trackUri(id))
-        // No artwork here: the player then takes the cover embedded in the file.
-        .setMediaMetadata(
-            MediaMetadata
-                .Builder()
-                .setTitle(title)
-                .setArtist(artist)
-                .setAlbumTitle(album)
-                .setExtras(Bundle().apply { putLong(EXTRA_DURATION_MS, durationMs) })
-                .build(),
-        ).build()
-
-/** As the library shows it. The player's own estimate may differ by a second; it is for files without one. */
-private fun Player.trackDurationMs(item: MediaItem): Long =
-    item.mediaMetadata.extras
-        ?.getLong(EXTRA_DURATION_MS)
-        ?.takeIf { it > 0 }
-        ?: duration.takeIf { it != C.TIME_UNSET }
-        ?: 0L
-
-private const val EXTRA_DURATION_MS = "com.nackie.ownmusic.DURATION_MS"
-
-private fun Player.toState(): PlayerState {
-    val item = currentMediaItem
-    return PlayerState(
+private fun Player.toState() =
+    PlayerState(
         track =
-            item?.mediaId?.toLongOrNull()?.let { id ->
-                Track(
-                    id = id,
-                    title =
-                        item.mediaMetadata.title
-                            ?.toString()
-                            .orEmpty(),
-                    artist = item.mediaMetadata.artist?.toString(),
-                    album = item.mediaMetadata.albumTitle?.toString(),
-                    durationMs = trackDurationMs(item),
-                )
+            currentMediaItem?.toTrack()?.let { track ->
+                // The library's length; the player's own estimate, for files without one, may differ by a second.
+                if (track.durationMs > 0 || duration == C.TIME_UNSET) track else track.copy(durationMs = duration)
             },
+        index = currentMediaItemIndex,
         // Also true while buffering, so that the button does not blink between tracks.
         isPlaying = playWhenReady && playbackState != Player.STATE_ENDED && playbackState != Player.STATE_IDLE,
         shuffle = shuffleModeEnabled,
-        repeatMode =
-            when (repeatMode) {
-                Player.REPEAT_MODE_ALL -> RepeatMode.ALL
-                Player.REPEAT_MODE_ONE -> RepeatMode.ONE
-                else -> RepeatMode.OFF
-            },
+        repeatMode = repeatMode.toRepeatMode(),
         failed = playerError != null,
     )
-}
-
-private fun RepeatMode.toPlayerMode(): Int =
-    when (this) {
-        RepeatMode.OFF -> Player.REPEAT_MODE_OFF
-        RepeatMode.ALL -> Player.REPEAT_MODE_ALL
-        RepeatMode.ONE -> Player.REPEAT_MODE_ONE
-    }

@@ -15,18 +15,22 @@ class LibrarySource(
     settings: SettingsRepository,
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
+
+    /** All music on the phone, hidden folders included. */
+    val allTracks: Flow<List<Track>> = music.tracks.shared()
+
     val library: Flow<Library> =
         combine(
-            music.tracks,
+            allTracks,
             settings.folderRules,
             settings.minDurationSeconds,
             settings.trackSort,
         ) { tracks, rules, minDuration, sort -> buildLibrary(tracks, rules, minDuration, sort) }
-            .shareIn(
-                scope = CoroutineScope(SupervisorJob() + dispatcher),
-                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS, replayExpirationMillis = 0),
-                replay = 1,
-            )
+            .shared()
+
+    private fun <T> Flow<T>.shared(): Flow<T> =
+        shareIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS, replayExpirationMillis = 0), replay = 1)
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L

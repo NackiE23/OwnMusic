@@ -5,6 +5,7 @@ import com.nackie.ownmusic.domain.LibrarySource
 import com.nackie.ownmusic.domain.MusicRepository
 import com.nackie.ownmusic.domain.PlayerController
 import com.nackie.ownmusic.domain.PlayerState
+import com.nackie.ownmusic.domain.QueueItem
 import com.nackie.ownmusic.domain.SettingsRepository
 import com.nackie.ownmusic.domain.ThemeMode
 import com.nackie.ownmusic.domain.Track
@@ -163,6 +164,7 @@ class LibraryViewModelTest {
         var played: Pair<List<Track>, Int>? = null
 
         override val state = MutableStateFlow(PlayerState())
+        override val queue = MutableStateFlow(emptyList<QueueItem>())
         override val positionMs = flowOf(0L)
 
         override fun play(
@@ -177,6 +179,21 @@ class LibraryViewModelTest {
         override fun release() = Unit
 
         override fun playShuffled(tracks: List<Track>) = Unit
+
+        override fun playNext(tracks: List<Track>) = Unit
+
+        override fun addToQueue(tracks: List<Track>) = Unit
+
+        override fun playQueueItem(key: String) = Unit
+
+        override fun removeFromQueue(key: String) = Unit
+
+        override fun moveInQueue(
+            key: String,
+            afterKey: String,
+        ) = Unit
+
+        override fun clearUpcoming() = Unit
 
         override fun togglePlayPause() = Unit
 

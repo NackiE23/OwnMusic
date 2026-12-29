@@ -40,6 +40,9 @@ fun MoreScreen(
     onThemeModeChange: (ThemeMode) -> Unit,
     pauseOnDisconnect: Boolean,
     onPauseOnDisconnectChange: (Boolean) -> Unit,
+    timerLabel: String?,
+    onOpenTimer: () -> Unit,
+    onOpenEqualizer: (() -> Unit)?,
     hiddenFolderCount: Int?,
     onOpenHiddenFolders: () -> Unit,
     minDurationSeconds: Int?,
@@ -53,6 +56,13 @@ fun MoreScreen(
         ScreenTitle(stringResource(R.string.tab_more))
         SectionTitle(stringResource(R.string.more_section_playback))
         SettingRow(
+            title = stringResource(R.string.timer_title),
+            hint = stringResource(R.string.more_timer_hint),
+            modifier = Modifier.clickable(onClick = onOpenTimer),
+        ) {
+            ValueText(timerLabel ?: stringResource(R.string.timer_off))
+        }
+        SettingRow(
             title = stringResource(R.string.more_pause_on_disconnect),
             hint = stringResource(R.string.more_pause_on_disconnect_hint),
             modifier =
@@ -64,6 +74,14 @@ fun MoreScreen(
         ) {
             Switch(checked = pauseOnDisconnect, onCheckedChange = null)
         }
+        SettingRow(
+            title = stringResource(R.string.more_equalizer),
+            hint =
+                stringResource(
+                    if (onOpenEqualizer != null) R.string.more_equalizer_hint else R.string.more_equalizer_missing,
+                ),
+            modifier = if (onOpenEqualizer != null) Modifier.clickable(onClick = onOpenEqualizer) else Modifier,
+        )
         SectionTitle(stringResource(R.string.more_section_library))
         SettingRow(
             title = stringResource(R.string.more_hidden_folders),
